@@ -55,8 +55,13 @@ describe("CI concurrency", () => {
     expect(workflow.on.pull_request).toBeDefined();
   });
 
-  it("runs the full lane every night", () => {
-    expect(workflow.on.schedule).toEqual([{ cron: expect.stringMatching(/^\d+ \d+ \* \* \*$/) }]);
+  it("keeps workflows available without scheduled runs", () => {
+    const workflows = new URL("../.github/workflows/", import.meta.url);
+    for (const file of readdirSync(workflows).filter((name) => /\.ya?ml$/.test(name))) {
+      const definition = parse(readFileSync(new URL(file, workflows), "utf8"));
+      expect(definition.on, file).not.toHaveProperty("schedule");
+    }
+    expect(workflow.on).toHaveProperty("workflow_dispatch");
   });
 
   it("stops a closed PR's run by joining ci.yml's PR group", () => {

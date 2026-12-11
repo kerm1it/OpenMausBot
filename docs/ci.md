@@ -62,12 +62,12 @@ sets (`laneOf` in `scripts/ci-scope.mjs`):
 | --- | --- | --- |
 | `pull_request` | its areas | the table above; every area that selects host tests runs the Linux and Windows shards |
 | `push` to main, `merge_group` | main | static (lint and the CI checks), the build, the eight Linux and eight Windows shards with the Electron node tests, the macOS smokes job, behavior evals, the Linux and Windows packaged server smokes, the open-source edition, the control plane, the renderer smoke and Linux and Windows browser identity |
-| `schedule` (nightly, 21:17 UTC), `workflow_dispatch` (manual runs, the release branch's CI that `prepare-release.yml` starts, and the release lane) | full | every job on every platform: also the Windows and macOS shards, the Windows packaged server and Windows CUA smokes, Windows and macOS browser identity, the browser driver on all three, the Linux package and the Linux ARM64 installer |
+| `workflow_dispatch` (manual runs, the release branch's CI that `prepare-release.yml` starts, and the release lane) | full | every job on every platform: also the Windows and macOS shards, the Windows packaged server and Windows CUA smokes, Windows and macOS browser identity, the browser driver on all three, the Linux package and the Linux ARM64 installer |
 
 The main lane runs Linux, Windows and one macOS job. The macOS shards, the
 Windows CUA smoke and every smoke that needs a second macOS runner wait for
-the night or a release. A host-dependent change that breaks Windows shows up
-in its own PR; a change that breaks only macOS shows up in the nightly run or
+a manual run or a release. A host-dependent change that breaks Windows shows up
+in its own PR; a change that breaks only macOS shows up in a full manual run or
 in the release lane, which only an emergency `ship_without_ci` release skips.
 
 - A push to main is scoped by its own commits (`before..after`): docs only
@@ -133,7 +133,7 @@ counts one second, or the median e2e time if it is an e2e file. Every file
 still runs exactly once, and each shard job logs a `duration-sequencer:` line
 with its share.
 
-Refresh the times from a few recent nightly or manual runs (they have all
+Refresh the times from a few recent full manual runs (they have all
 three platforms) when shards drift apart:
 
 ```sh
@@ -279,7 +279,7 @@ waiting run, and the running one always finishes, so a burst of merges costs
 two runs instead of one per merge (fifteen queued behind each other in October
 2026, with the release waiting behind them). Every other run has a group no
 push can join, so nothing a merge does cancels it: a merge group is named by
-its own ref, and the nightly run and each manual run (the release branch's CI
+its own ref, and each manual run (the release branch's CI
 and the release lane among them) by their event and branch.
 
 `release.yml` ships only a commit whose code passed CI
@@ -292,10 +292,10 @@ Windows' shards only. The script accepts, in order:
 1. a finished full run on the release commit itself;
 2. a finished full run on any commit with the same git tree: the all-OS manual
    run `prepare-release.yml` starts on the `release/v<version>` branch,
-   whenever main did not move before the merge, or a nightly run;
+   whenever main did not move before the merge, or an earlier full run;
 3. when the release commit's only change from its parent is `package.json`'s
    `"version"` (all the bump touches), the parent's proof by 1 or 2. A parent's
-   nightly or manual run still going is waited for; a red parent, or one that
+   full run still going is waited for; a red parent, or one that
    skipped its tests or ran only some platforms, never counts.
 
 Otherwise the script starts CI on the commit in its own lane: a
@@ -360,7 +360,7 @@ instead (Settings → Secrets and variables → Actions → Variables; anything 
   (`boat ci public milind-soni on --users "milind-soni"`) and fails any
   other job at once (a teammate's PR got nine failed Boat jobs that way), so
   every other run stays on GitHub: forks, teammates, bots, re-runs by anyone
-  else, the nightly run and manual runs (the release lane needs every
+  else and manual runs (the release lane needs every
   platform's shards by name). To give a teammate Boat too, add them to Boat's
   list and to the condition in `ci.yml`'s `static` job.
 - **What changes.** `static` runs on `boat-xlarge` (16 vCPU, 32 GB) and is
