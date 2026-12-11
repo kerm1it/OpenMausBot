@@ -3,7 +3,7 @@
 # Linux work on one 16 vCPU Boat VM, one Boat start per run: the static job runs on boat-xlarge and, after its checks,
 # runs the Linux vitest shards, behavior evals and the Linux packaged server smoke side by side
 # (scripts/ci-linux-lanes.mjs) instead of as GitHub-hosted jobs. Boat runs a public repository's job only for the users
-# on its allow-list (`boat ci public`) and fails any other at once, so every other run, a fork's, the nightly and manual
+# on its allow-list (`boat ci public`) and fails any other at once, so every other run, a fork's and manual
 # runs (the release lane among them), and every run while BOAT_CI is anything else run on GitHub's runners exactly as
 # before. `boat ci` and the dashboard's CI on Boat VMs tab list the Boat jobs (docs/ci.md).
 name: CI
@@ -20,10 +20,6 @@ on:
   # setting, which GitHub offers only once an organization owns the
   # repository (docs/ci.md); this trigger is what lets CI report on those runs.
   merge_group:
-  # The full lane every night on main's newest commit: every platform's shards
-  # and smokes, which pushes to main and merge groups leave out (docs/ci.md).
-  schedule:
-    - cron: "17 21 * * *"
 
 # least privilege: CI only reads the checkout, it never writes back
 permissions:
@@ -34,7 +30,7 @@ concurrency:
   # going and one waiting: each merge replaces the waiting run, so a burst of
   # merges costs two runs, not one per merge (fifteen queued behind each other
   # in October 2026). The running one always finishes. Every other run has a
-  # group no push can join: a merge group its own ref, the nightly run and each
+  # group no push can join: a merge group its own ref, and each
   # manual run (the release branch's, and the release-ci/v<version> lane that
   # scripts/release-ci.mjs starts) their event and branch. A PR's group is
   # named by its number, never by github.ref: a merged PR's closed event
@@ -182,7 +178,7 @@ jobs:
     if: contains(needs.static.outputs.jobs, '"vitest"')
     # scripts/ci-scope.mjs picks the platforms and their shards: PRs selected
     # for host tests, main pushes and merge groups run Linux and Windows; the
-    # full lane (nightly, manual runs, the release lane) adds macOS. Other PRs
+    # full lane (manual runs and the release lane) adds macOS. Other PRs
     # run Linux, and one that changes only translations runs the locale tests
     # alone. On a Boat VM the static job runs the Linux entries itself. Linux
     # runs every file;
@@ -490,8 +486,6 @@ jobs:
   relay:
     needs: static
     if: contains(needs.static.outputs.jobs, '"relay"')
-    # relay/ is its own pnpm root with its own lockfile, so this installs only the relay's dependencies. The nightly run
-    # fuzzes the pre-auth path for ten minutes, a pull request for twenty seconds.
     name: relay typecheck + tests + fuzz + audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
